@@ -1693,7 +1693,7 @@ uint32_t compileGCT::unsignedConvert(const std::string& str, const Code& codeIn,
 }
 uint32_t compileGCT::addressConvert(const std::string& str, const Code& codeIn)
 {
-	return unsignedConvert(str.substr(0x0, 0x8), codeIn, 0x10);
+	return unsignedConvert(str, codeIn, 0x10);
 }
 
 uint8_t compileGCT::charPair2Hex(string& line)
