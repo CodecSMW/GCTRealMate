@@ -195,7 +195,44 @@ void resetCompilationArgs()
 						::logFile.open(logPath, ofstream::trunc);
 					}
 					
-					compileGCT().compile(absolutePath);
+					compileGCT compilationContext;
+					try 
+					{
+						compilationContext.compile(absolutePath);
+					}
+					catch (const std::exception& e)
+					{
+						auto& streamStack = compilationContext.streams;
+
+						// Determine the line number of the current string, and grab its original contents from our current stream!
+						std::istream* tempStream = (std::istream*)streamStack.top().streamUnk;
+						std::streampos currPos = tempStream->tellg();
+						tempStream->seekg(0);
+						uint32_t lineNum = 0;
+						while (tempStream->tellg() < currPos && tempStream->ignore(UINT32_MAX, '\n')) lineNum++;
+						for (uint32_t i = tempStream->gcount(); i > 0; i--) tempStream->unget();
+						std::string currLine;
+						std::getline(*tempStream, currLine);
+
+						// Report our actual error.
+						std::cerr << "[ERROR] Compiling " << absolutePath << " failed!\n";
+						std::cerr << "\tError: \"" << e.what() << "\" on Line " << lineNum << ": \"" << currLine << "\" of\n";
+						while (1)
+						{
+							std::cerr << "\t" << streamStack.top().filepath;
+							streamStack.pop();
+							if (!streamStack.empty())
+							{
+								std::cerr << " via\n";
+							}
+							else
+							{
+								std::cerr << "\n";
+								break;
+							}
+						}
+						itr = argc;
+					}
 					
 					if (::codeset.is_open()) { ::codeset.close(); }
 					if (::logFile.is_open()) { ::logFile.close(); }

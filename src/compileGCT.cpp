@@ -92,13 +92,16 @@ void compileGCT::processLines(std::filesystem::path name, queue<Code>& geckoOps,
 	string temp, temp2, tempLine;
 	std::filesystem::path directory(name.parent_path());
 	
-	stack<streamPack> streams;
 	queue<PPCop> operations;
 	queue<uint8_t> rawBytes;
 	vector<label> labels;
 	ifstream* currentStream = new ifstream;
 	stringstream* currentMacro = nullptr;
 	currentStream->open(name);
+	while (!streams.empty())
+	{
+		streams.pop();
+	}
 	streams.emplace((streamAmbig*)currentStream, false, name);
 	while (!streams.empty())
 	{
