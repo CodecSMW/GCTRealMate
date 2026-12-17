@@ -92,13 +92,16 @@ void compileGCT::processLines(std::filesystem::path name, queue<Code>& geckoOps,
 	string temp, temp2, tempLine;
 	std::filesystem::path directory(name.parent_path());
 	
-	stack<streamPack> streams;
 	queue<PPCop> operations;
 	queue<uint8_t> rawBytes;
 	vector<label> labels;
 	ifstream* currentStream = new ifstream;
 	stringstream* currentMacro = nullptr;
 	currentStream->open(name);
+	while (!streams.empty())
+	{
+		streams.pop();
+	}
 	streams.emplace((streamAmbig*)currentStream, false, name);
 	while (!streams.empty())
 	{
@@ -1693,7 +1696,7 @@ uint32_t compileGCT::unsignedConvert(const std::string& str, const Code& codeIn,
 }
 uint32_t compileGCT::addressConvert(const std::string& str, const Code& codeIn)
 {
-	return unsignedConvert(str.substr(0x0, 0x8), codeIn, 0x10);
+	return unsignedConvert(str, codeIn, 0x10);
 }
 
 uint8_t compileGCT::charPair2Hex(string& line)

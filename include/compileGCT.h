@@ -67,6 +67,8 @@ class compileGCT
 	void compileMacro(string line, aliasGroup& replaceList, ifstream* currentStream);
 	void openMacro(string& line, Code& macroContain, stringstream*& currentStream);
 public:
+	std::stack<streamPack> streams;
+
 	compileGCT();
 	void compile(const std::filesystem::path& name);
 };
