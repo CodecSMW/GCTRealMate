@@ -219,7 +219,7 @@ void resetCompilationArgs()
 						std::cerr << "\tError: \"" << e.what() << "\" on Line " << lineNum << ": \"" << currLine << "\" of\n";
 						while (1)
 						{
-							std::cerr << "\t" << streamStack.top().filepath;
+							std::cerr << "\t" << streamStack.top().filepath.make_preferred();
 							streamStack.pop();
 							if (!streamStack.empty())
 							{
