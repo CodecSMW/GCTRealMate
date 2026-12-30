@@ -374,7 +374,6 @@ void PPCop::checkBranchCondition(string& opString)
 
 void PPCop::opBranch(vector<string>& vecList, aliasGroup& parentCodeLocal, aliasGroup& parentCodeWide, uint32_t opAddrIn)
 {
-	int tempOff;
 	bool isAbsolute = 0;
 	value = setOpBeginning(19); opType = bc;
 	if (ISOP("beq"))	   { value += setBOBI(0b01100, 2);}
@@ -415,49 +414,71 @@ void PPCop::opBranch(vector<string>& vecList, aliasGroup& parentCodeLocal, alias
 				value |= (uint32_t)(0x40000 * (vecList[1].at(2) - '0'));
 		}
 	}
-	// determines if branches are handled with labels
+	
 	if (vecList.size() > 1)
 	{
+		// Initialize our view of the provided argument
 		int i = vecList.size() - 1;
-		std::string_view argumentView = std::string_view(vecList[i]);
+		std::string_view argView = std::string_view(vecList[i]);
 		bool absolutePrefixed = 0;
-		if (argumentView[0] == '$')
+		bool minusPrefixed = 0;
+		bool hexPrefixed = 0;
+		if (argView[0] == '$')
 		{
 			absolutePrefixed = 1;
-			argumentView.remove_prefix(1);
+			argView.remove_prefix(1);
 		}
-		if (absolutePrefixed || vecList[i].starts_with("0x") || vecList[i].starts_with("-0x"))
+		else
 		{
-			if (opType == b && (absolutePrefixed || isAbsolute) && opAddrIn != UINT32_MAX)
+			if (argView[0] == '-')
 			{
-				uint32_t addressIn = UINT32_MAX;
-				for (auto itr = parentCodeLocal.aliasList.begin(); addressIn == UINT32_MAX && itr != parentCodeLocal.aliasList.end(); itr++)
-				{
-					if (equals(itr->aliasName, argumentView))
-					{
-						addressIn = std::stoul(itr->aliasContent,nullptr,10);
-					}
-				}
-				for (auto itr = parentCodeWide.aliasList.begin(); addressIn == UINT32_MAX && itr != parentCodeWide.aliasList.end(); itr++)
-				{
-					if (equals(itr->aliasName, argumentView))
-					{
-						addressIn = std::stoul(itr->aliasContent,nullptr,10);
-					}
-				}
-				if (addressIn == UINT32_MAX)
-				{
-					addressIn = std::stoul(argumentView.data(), nullptr, 16);
-					if (isAbsolute && !absolutePrefixed)
-					{
-						addressIn += 0x80000000ul;
-					}
-				}
-				tempOff = int((long long)addressIn - (long long)opAddrIn);
+				minusPrefixed = 1;
+				argView.remove_prefix(1);
+			}
+			if (argView.starts_with("0x"))
+			{
+				hexPrefixed = 1;
+				argView.remove_prefix(2);
+			}
+		}
+
+		bool foundAlias = 0;
+		int64_t argValue = INT64_MAX;
+		if (absolutePrefixed)
+		{
+			std::string aliasValue(argView);
+			findAliases(aliasValue, foundAlias, parentCodeLocal, parentCodeWide);
+			if (foundAlias)
+			{
+				argValue = stoul(aliasValue, nullptr, 10);
 			}
 			else
 			{
-				tempOff = stoi(vecList[i], nullptr, 16);
+				argValue = stoul(argView.data(), nullptr, 16);
+			}
+		}
+		else if (hexPrefixed)
+		{
+			argValue = std::stoul(argView.data(), nullptr, 16);
+			if (minusPrefixed)
+			{
+				argValue = -argValue;
+			}
+		}
+		// If after the above we've retrieved a value...
+		if (argValue != INT64_MAX)
+		{
+			// ... perform special adjustments for specific op types.
+			// If we're spoofing an absolute jump...
+			if (isAbsolute && !absolutePrefixed)
+			{
+				// ... ensure that non-absolute prefixed destinations get their top bit set.
+				argValue |= 0x80000000ul;
+			}
+			int tempOff = (!absolutePrefixed) ? argValue : int((long long)argValue - (long long)opAddrIn);
+			if (opType == bc && (tempOff > INT16_MAX || tempOff < INT16_MIN))
+			{
+				throw std::out_of_range("Distance to destintion exceeds conditional branch range!");
 			}
 
 			if (opType == b)
