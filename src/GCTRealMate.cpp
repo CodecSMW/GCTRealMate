@@ -19,7 +19,7 @@ v0.9.008 Added support for ps_div and fixed some other paired-single settings
 using namespace std;
 ofstream logFile, codeset;
 
-const char versionString[] = "v0.2.6";
+const char versionString[] = "v0.2.8";
 
 void setFlagState(std::string_view& argsView, bool& flagOut, bool defaultState)
 {
