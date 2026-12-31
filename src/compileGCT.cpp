@@ -770,6 +770,7 @@ void compileGCT::compileAlias(string line, Code& alias, bool isLocal)
 						{
 							tempStrings.back() = std::to_string(codesetBaseAddress);
 						}
+						i += nextPercent;
 					}
 					break;
 				}
